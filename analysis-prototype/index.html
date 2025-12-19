@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Analysis Board and PGN Editor - Chess.com</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* CSS Reset & Variables */
+    :root {
+      --color-bg-page: #312e2b;
+      --color-bg-primary: #262522;
+      --color-bg-secondary: #302e2b;
+      --color-bg-tertiary: #21201d;
+      --color-bg-subtler: #3d3a37;
+      --color-bg-hover: #454340;
+      --color-bg-nav: #262421;
+      --color-text-default: #c3c2c1;
+      --color-text-bolder: #ffffff;
+      --color-text-subtle: #9e9b98;
+      --color-text-placeholder: #7c7a78;
+      --color-icon-default: #9e9b98;
+      --color-icon-default-hovered: #c3c2c1;
+      --color-border-default: #3d3c3a;
+      --color-primary: #81b64c;
+      --color-primary-hover: #93c45c;
+      --color-blue-badge: #538cc6;
+      --color-blue-bg: #3071a9;
+      --color-nav-active: #81b64c;
+      --color-badge-red: #e02828;
+      --color-transparent-black-20: rgba(0, 0, 0, 0.2);
+      --space-4: 0.4rem;
+      --space-8: 0.8rem;
+      --space-12: 1.2rem;
+      --space-16: 1.6rem;
+      --radius-s: 0.4rem;
+      --radius-m: 0.6rem;
+      --radius-l: 0.8rem;
+      --radius-full: 9999px;
+      --font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-size-xs: 1.1rem;
+      --font-size-sm: 1.3rem;
+      --font-size-md: 1.4rem;
+      --font-size-lg: 1.6rem;
+      --row-height: 4.8rem;
+      --button-height-large: 4.8rem;
+      --toolbar-height: 5.6rem;
+      --left-nav-width: 16rem;
+      --board-square-light: #eeeed2;
+      --board-square-dark: #769656;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 62.5%;
+    }
+
+    body {
+      font-family: var(--font-family);
+      font-size: var(--font-size-md);
+      background-color: var(--color-bg-page);
+      color: var(--color-text-default);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* ========================================
+       LEFT NAVIGATION SIDEBAR
+    ======================================== */
+    .left-nav {
+      width: var(--left-nav-width);
+      background-color: var(--color-bg-nav);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 100;
+      border-right: 1px solid var(--color-border-default);
+    }
+
+    .left-nav__logo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-8);
+      padding: var(--space-16);
+      border-bottom: 1px solid var(--color-border-default);
+    }
+
+    .left-nav__logo-icon {
+      width: 3.2rem;
+      height: 3.2rem;
+    }
+
+    .left-nav__logo-text {
+      font-size: var(--font-size-lg);
+      font-weight: 700;
+      color: var(--color-text-bolder);
+    }
+
+    .left-nav__logo-text span {
+      color: var(--color-text-subtle);
+    }
+
+    .left-nav__menu {
+      flex: 1;
+      padding: var(--space-8) 0;
+      overflow-y: auto;
+    }
+
+    .left-nav__item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-12);
+      padding: var(--space-12) var(--space-16);
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      color: var(--color-text-default);
+      transition: background-color 0.15s, color 0.15s;
+      position: relative;
+    }
+
+    .left-nav__item:hover {
+      background-color: var(--color-bg-hover);
+      color: var(--color-text-bolder);
+    }
+
+    .left-nav__item--active {
+      color: var(--color-nav-active);
+    }
+
+    .left-nav__item--active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0.4rem;
+      height: 2.4rem;
+      background-color: var(--color-nav-active);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+    }
+
+    .left-nav__item-icon {
+      width: 2.4rem;
+      height: 2.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .left-nav__badge {
+      background-color: var(--color-badge-red);
+      color: white;
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-full);
+      min-width: 1.8rem;
+      text-align: center;
+      margin-left: auto;
+    }
+
+    .left-nav__chevron {
+      margin-left: auto;
+      width: 1.6rem;
+      height: 1.6rem;
+      color: var(--color-icon-default);
+    }
+
+    .left-nav__bottom {
+      border-top: 1px solid var(--color-border-default);
+      padding: var(--space-8) 0;
+    }
+
+    .left-nav__user {
+      display: flex;
+      align-items: center;
+      gap: var(--space-12);
+      padding: var(--space-12) var(--space-16);
+    }
+
+    .left-nav__avatar {
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: var(--radius-s);
+      background-color: var(--color-bg-subtler);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .left-nav__username {
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      color: var(--color-text-bolder);
+    }
+
+    .left-nav__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-8) var(--space-16);
+      border-top: 1px solid var(--color-border-default);
+    }
+
+    .left-nav__footer-icons {
+      display: flex;
+      gap: var(--space-4);
+    }
+
+    .left-nav__footer-btn {
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: var(--radius-s);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-icon-default);
+      position: relative;
+    }
+
+    .left-nav__footer-btn:hover {
+      background-color: var(--color-bg-hover);
+      color: var(--color-icon-default-hovered);
+    }
+
+    .left-nav__footer-btn .left-nav__badge {
+      position: absolute;
+      top: -0.2rem;
+      right: -0.2rem;
+      font-size: 0.9rem;
+      padding: 0.1rem 0.4rem;
+      min-width: 1.4rem;
+    }
+
+    /* ========================================
+       MAIN CONTENT AREA
+    ======================================== */
+    .main-content {
+      flex: 1;
+      margin-left: var(--left-nav-width);
+      display: flex;
+      justify-content: center;
+      padding: var(--space-16);
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: flex;
+      gap: var(--space-8);
+      max-width: 1200px;
+      width: 100%;
+      height: calc(100vh - 3.2rem);
+    }
+
+    /* ========================================
+       BOARD AREA
+    ======================================== */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      flex: 1;
+      max-width: 700px;
+    }
+
+    .player-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-8);
+      padding: var(--space-8) var(--space-12);
+    }
+
+    .player-bar__avatar {
+      width: 4rem;
+      height: 4rem;
+      border-radius: var(--radius-s);
+      background-color: var(--color-bg-subtler);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-bar__name {
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      color: var(--color-text-bolder);
+    }
+
+    .player-bar__settings {
+      margin-left: auto;
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: var(--radius-s);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-icon-default);
+    }
+
+    .player-bar__settings:hover {
+      background-color: var(--color-bg-hover);
+      color: var(--color-icon-default-hovered);
+    }
+
+    .board-wrapper {
+      display: flex;
+      gap: 0;
+    }
+
+    .eval-bar {
+      width: 2.4rem;
+      background: linear-gradient(to top, #ffffff 50%, #262522 50%);
+      border-radius: var(--radius-s) 0 0 var(--radius-s);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: var(--space-8);
+    }
+
+    .eval-bar__value {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      color: #262522;
+    }
+
+    .board-container {
+      aspect-ratio: 1;
+      flex: 1;
+    }
+
+    .board {
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+      border-radius: 0 var(--radius-m) var(--radius-m) 0;
+      overflow: hidden;
+      box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+
+    .board__row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+    }
+
+    .board__square {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board__square--light {
+      background-color: var(--board-square-light);
+    }
+
+    .board__square--dark {
+      background-color: var(--board-square-dark);
+    }
+
+    .board__piece {
+      font-size: clamp(2.4rem, 5vw, 5rem);
+      line-height: 1;
+      user-select: none;
+      filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.3));
+    }
+
+    .board__coord {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .board__coord--rank {
+      top: 0.2rem;
+      left: 0.4rem;
+    }
+
+    .board__coord--file {
+      bottom: 0.2rem;
+      right: 0.4rem;
+    }
+
+    .board__square--light .board__coord {
+      color: var(--board-square-dark);
+    }
+
+    .board__square--dark .board__coord {
+      color: var(--board-square-light);
+    }
+
+    /* ========================================
+       RIGHT SIDEBAR (Analysis Panel)
+    ======================================== */
+    .sidebar {
+      background-color: var(--color-bg-secondary);
+      border-radius: var(--radius-l);
+      box-shadow: 0 0.1rem 0.1rem 0 var(--color-transparent-black-20);
+      display: flex;
+      flex-direction: column;
+      width: 380px;
+      min-width: 320px;
+      height: 100%;
+    }
+
+    .sidebar__content {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar__controls {
+      margin-top: auto;
+    }
+
+    /* Sidebar Header - Analysis title with magnifier icon */
+    .sidebar-header {
+      align-items: center;
+      display: flex;
+      height: var(--row-height);
+      justify-content: center;
+      padding: 0 var(--space-12);
+      position: relative;
+      border-bottom: 1px solid var(--color-border-default);
+    }
+
+    .sidebar-header__title {
+      align-items: center;
+      display: flex;
+      gap: var(--space-8);
+    }
+
+    .sidebar-header__icon {
+      color: var(--color-text-bolder);
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+
+    .sidebar-header__text {
+      font-size: var(--font-size-lg);
+      font-weight: 700;
+      color: var(--color-text-bolder);
+    }
+
+    .sidebar-header__settings {
+      position: absolute;
+      right: var(--space-12);
+      color: var(--color-icon-default);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: var(--radius-s);
+    }
+
+    .sidebar-header__settings:hover {
+      color: var(--color-icon-default-hovered);
+      background-color: var(--color-bg-hover);
+    }
+
+    /* Sidebar Row */
+    .sidebar-row {
+      align-items: center;
+      display: flex;
+      flex: 0 0 var(--row-height);
+      height: var(--row-height);
+    }
+
+    /* Setup Board Option */
+    .setup-option {
+      display: flex;
+    }
+
+    .setup-option button {
+      align-items: center;
+      cursor: pointer;
+      display: flex;
+      flex: 1 1 0;
+      height: 100%;
+      padding: 0 var(--space-12);
+      background: none;
+      border: none;
+      width: 100%;
+    }
+
+    .setup-option:hover .setup-option__icon,
+    .setup-option:hover .setup-option__chevron {
+      color: var(--color-icon-default-hovered);
+    }
+
+    .setup-option:hover .setup-option__label {
+      color: var(--color-text-bolder);
+    }
+
+    .setup-option--highlighted .setup-option__label,
+    .setup-option--highlighted .setup-option__icon {
+      color: var(--color-text-bolder);
+    }
+
+    .setup-option__icon {
+      color: var(--color-icon-default);
+      margin-right: var(--space-12);
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+
+    .setup-option__chevron {
+      color: var(--color-icon-default);
+      margin-left: auto;
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+
+    .setup-option__label {
+      color: var(--color-text-default);
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      text-align: left;
+    }
+
+    /* Load From PGN */
+    .load-pgn {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin: 0 var(--space-12);
+      padding-bottom: var(--space-12);
+    }
+
+    .load-pgn__upload {
+      border: 0.1rem solid var(--color-border-default);
+      border-radius: var(--radius-l);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .load-pgn__textarea {
+      background-color: transparent;
+      border: none;
+      border-radius: var(--radius-l) var(--radius-l) 0 0;
+      color: var(--color-text-default);
+      min-height: 12rem;
+      padding: var(--space-12);
+      resize: none;
+      width: 100%;
+      font-size: var(--font-size-sm);
+      font-family: inherit;
+    }
+
+    .load-pgn__textarea::placeholder {
+      color: var(--color-text-placeholder);
+    }
+
+    .load-pgn__textarea:focus {
+      outline: none;
+    }
+
+    .load-pgn__upload-button {
+      align-items: center;
+      background-color: var(--color-bg-subtler);
+      border-top: 0.1rem solid var(--color-border-default);
+      color: var(--color-text-default);
+      column-gap: 0.5rem;
+      display: flex;
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      height: var(--row-height);
+      justify-content: center;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .load-pgn__upload-button:hover {
+      color: var(--color-icon-default-hovered);
+    }
+
+    .load-pgn__submit {
+      background-color: var(--color-primary);
+      border-radius: var(--radius-m);
+      color: white;
+      font-size: var(--font-size-md);
+      font-weight: 600;
+      height: var(--row-height);
+      width: 100%;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .load-pgn__submit:hover:not(:disabled) {
+      background-color: var(--color-primary-hover);
+    }
+
+    .load-pgn__submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Load Previous Analysis */
+    .previous-analysis {
+      border-top: 1px solid var(--color-border-default);
+    }
+
+    /* Navigation Controls */
+    .nav-controls {
+      display: flex;
+      gap: var(--space-4);
+      padding: var(--space-8);
+      background-color: var(--color-bg-tertiary);
+    }
+
+    .nav-controls__button {
+      align-items: center;
+      background-color: var(--color-bg-subtler);
+      border-radius: var(--radius-m);
+      color: var(--color-icon-default);
+      display: flex;
+      flex: 1;
+      height: var(--button-height-large);
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-controls__button:hover {
+      background-color: var(--color-bg-hover);
+      color: var(--color-icon-default-hovered);
+    }
+
+    /* Bottom Toolbar */
+    .bottom-toolbar {
+      align-items: center;
+      background-color: var(--color-bg-tertiary);
+      border-radius: 0 0 var(--radius-l) var(--radius-l);
+      border-top: 0.1rem solid var(--color-border-default);
+      display: flex;
+      gap: var(--space-4);
+      height: var(--toolbar-height);
+      justify-content: center;
+      padding: var(--space-8);
+    }
+
+    .bottom-toolbar__button {
+      align-items: center;
+      background: none;
+      border-radius: var(--radius-m);
+      color: var(--color-text-default);
+      display: flex;
+      gap: var(--space-4);
+      height: 4rem;
+      justify-content: center;
+      padding: 0 var(--space-12);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .bottom-toolbar__button:hover {
+      background-color: var(--color-bg-hover);
+    }
+
+    .bottom-toolbar__label {
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+    }
+
+    .bottom-toolbar__more {
+      align-items: center;
+      background: none;
+      border-radius: var(--radius-m);
+      color: var(--color-icon-default);
+      display: flex;
+      height: 4rem;
+      width: 4rem;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .bottom-toolbar__more:hover {
+      background-color: var(--color-bg-hover);
+      color: var(--color-icon-default-hovered);
+    }
+
+    /* Icon */
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+
+    .icon svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .icon--small {
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+
+    .icon--medium {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .left-nav {
+        width: 6rem;
+      }
+
+      .left-nav__logo-text,
+      .left-nav__item span:not(.left-nav__badge),
+      .left-nav__username {
+        display: none;
+      }
+
+      .left-nav__item {
+        justify-content: center;
+        padding: var(--space-12);
+      }
+
+      .left-nav__badge {
+        position: absolute;
+        top: 0.4rem;
+        right: 0.8rem;
+      }
+
+      .left-nav__chevron {
+        display: none;
+      }
+
+      .main-content {
+        margin-left: 6rem;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        flex-direction: column;
+        height: auto;
+      }
+
+      .sidebar {
+        width: 100%;
+      }
+
+      .board-column {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Left Navigation Sidebar -->
+    <nav class="left-nav">
+      <a href="#" class="left-nav__logo">
+        <span class="icon left-nav__logo-icon" v-html="icons.chessPawn"></span>
+        <span class="left-nav__logo-text">Chess<span>.com</span></span>
+      </a>
+
+      <div class="left-nav__menu">
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.home"></span>
+          <span>Home</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.playColor"></span>
+          <span>Play</span>
+          <span class="left-nav__badge">4</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.puzzle"></span>
+          <span>Puzzles</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.bookOpen"></span>
+          <span>Learn</span>
+        </a>
+        <a href="#" class="left-nav__item left-nav__item--active">
+          <span class="icon left-nav__item-icon" v-html="icons.analysisGreen"></span>
+          <span>Analysis</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.trophy"></span>
+          <span>Events</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.clubs"></span>
+          <span>Clubs</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.news"></span>
+          <span>News</span>
+        </a>
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.chevronDown"></span>
+          <span>More</span>
+        </a>
+      </div>
+
+      <div class="left-nav__bottom">
+        <a href="#" class="left-nav__item">
+          <span class="icon left-nav__item-icon" v-html="icons.search"></span>
+          <span>Search</span>
+        </a>
+
+        <div class="left-nav__user">
+          <div class="left-nav__avatar">
+            <span class="icon icon--small" v-html="icons.user"></span>
+          </div>
+          <span class="left-nav__username">jdcannon</span>
+        </div>
+      </div>
+
+      <div class="left-nav__footer">
+        <div class="left-nav__footer-icons">
+          <button class="left-nav__footer-btn">
+            <span class="icon icon--small" v-html="icons.bell"></span>
+            <span class="left-nav__badge">9+</span>
+          </button>
+          <button class="left-nav__footer-btn">
+            <span class="icon icon--small" v-html="icons.message"></span>
+            <span class="left-nav__badge">9+</span>
+          </button>
+          <button class="left-nav__footer-btn">
+            <span class="icon icon--small" v-html="icons.friends"></span>
+            <span class="left-nav__badge">9+</span>
+          </button>
+        </div>
+        <button class="left-nav__footer-btn">
+          <span class="icon icon--small" v-html="icons.settings"></span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <div class="layout">
+        <!-- Board Column -->
+        <div class="board-column">
+          <!-- Top Player Bar -->
+          <div class="player-bar">
+            <div class="player-bar__avatar">
+              <span class="icon" v-html="icons.user"></span>
+            </div>
+            <span class="player-bar__name">Black</span>
+            <button class="player-bar__settings">
+              <span class="icon icon--small" v-html="icons.settings"></span>
+            </button>
+          </div>
+
+          <!-- Board with Eval Bar -->
+          <div class="board-wrapper">
+            <div class="eval-bar">
+              <span class="eval-bar__value">0.3</span>
+            </div>
+            <div class="board-container">
+              <div class="board">
+                <div v-for="row in 8" :key="row" class="board__row">
+                  <div 
+                    v-for="col in 8" 
+                    :key="col"
+                    class="board__square"
+                    :class="{ 
+                      'board__square--light': (row + col) % 2 === 0,
+                      'board__square--dark': (row + col) % 2 !== 0
+                    }"
+                  >
+                    <span v-if="col === 1" class="board__coord board__coord--rank">{{ 9 - row }}</span>
+                    <span v-if="row === 8" class="board__coord board__coord--file">{{ getFile(col) }}</span>
+                    <span v-if="getPiece(row, col)" class="board__piece">{{ getPiece(row, col) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Player Bar -->
+          <div class="player-bar">
+            <div class="player-bar__avatar">
+              <span class="icon" v-html="icons.user"></span>
+            </div>
+            <span class="player-bar__name">White</span>
+            <button class="player-bar__settings" title="Flip Board">
+              <span class="icon icon--small" v-html="icons.flipBoard"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Sidebar (Analysis Panel) -->
+        <div class="sidebar">
+          <!-- Header - Analysis with magnifier icon -->
+          <div class="sidebar-header">
+            <div class="sidebar-header__title">
+              <span class="icon sidebar-header__icon" v-html="icons.magnifierChecker"></span>
+              <span class="sidebar-header__text">Analysis</span>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="sidebar__content">
+            <!-- Make Moves -->
+            <div class="sidebar-row setup-option setup-option--highlighted">
+              <button @click="log('Make Moves')">
+                <span class="icon setup-option__icon" v-html="icons.handPawn"></span>
+                <span class="setup-option__label">Make Moves</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Set Up Position -->
+            <div class="sidebar-row setup-option setup-option--highlighted">
+              <button @click="log('Set Up Position')">
+                <span class="icon setup-option__icon" v-html="icons.markPlus"></span>
+                <span class="setup-option__label">Set Up Position</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Game Collections -->
+            <div class="sidebar-row setup-option">
+              <button @click="log('Game Collections')">
+                <span class="icon setup-option__icon" v-html="icons.boardStack"></span>
+                <span class="setup-option__label">Game Collections</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Load From Game History -->
+            <div class="sidebar-row setup-option">
+              <button @click="log('Load From Game History')">
+                <span class="icon setup-option__icon" v-html="icons.folder"></span>
+                <span class="setup-option__label">Load From Game History</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Import Study -->
+            <div class="sidebar-row setup-option">
+              <button @click="log('Import Study')">
+                <span class="icon setup-option__icon" v-html="icons.boardSimple"></span>
+                <span class="setup-option__label">Import Study</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Load From FEN/PGN(s) -->
+            <div class="sidebar-row setup-option">
+              <button @click="togglePgn">
+                <span class="icon setup-option__icon" v-html="icons.board"></span>
+                <span class="setup-option__label">Load From FEN/PGN(s)</span>
+                <span class="icon setup-option__chevron" v-html="isPgnExpanded ? icons.chevronDown : icons.chevronRight"></span>
+              </button>
+            </div>
+
+            <!-- Load PGN Form -->
+            <div v-if="isPgnExpanded" class="load-pgn">
+              <div class="load-pgn__upload">
+                <textarea 
+                  v-model="pgnText"
+                  class="load-pgn__textarea" 
+                  placeholder="Paste one or more PGNs, or drag & drop your PGN file here."
+                ></textarea>
+                <button class="load-pgn__upload-button">
+                  <span class="icon" v-html="icons.cloudUpload"></span>
+                  <span>Upload File</span>
+                </button>
+              </div>
+              <button 
+                class="load-pgn__submit" 
+                :disabled="!pgnText.trim()"
+                @click="submitPgn"
+              >
+                Add Game(s)
+              </button>
+            </div>
+
+            <!-- Load Previous Analysis -->
+            <div class="sidebar-row setup-option previous-analysis">
+              <button @click="log('Load Previous Analysis')">
+                <span class="icon setup-option__icon" v-html="icons.history"></span>
+                <span class="setup-option__label">Load Previous Analysis</span>
+                <span class="icon setup-option__chevron" v-html="icons.chevronRight"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="sidebar__controls">
+            <!-- Navigation -->
+            <div class="nav-controls">
+              <button class="nav-controls__button" title="First Move" @click="log('First Move')">
+                <span class="icon" v-html="icons.skipStart"></span>
+              </button>
+              <button class="nav-controls__button" title="Previous Move" @click="log('Previous Move')">
+                <span class="icon" v-html="icons.skipBack"></span>
+              </button>
+              <button class="nav-controls__button" title="Next Move" @click="log('Next Move')">
+                <span class="icon" v-html="icons.skipForward"></span>
+              </button>
+              <button class="nav-controls__button" title="Last Move" @click="log('Last Move')">
+                <span class="icon" v-html="icons.skipEnd"></span>
+              </button>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="bottom-toolbar">
+              <button class="bottom-toolbar__button" @click="log('New Analysis')">
+                <span class="icon icon--small" v-html="icons.plusCircle"></span>
+                <span class="bottom-toolbar__label">New</span>
+              </button>
+              <button class="bottom-toolbar__button" @click="log('Save Game')">
+                <span class="icon icon--small" v-html="icons.save"></span>
+                <span class="bottom-toolbar__label">Save</span>
+              </button>
+              <button class="bottom-toolbar__button" @click="log('Game Review')">
+                <span class="icon icon--small" v-html="icons.star"></span>
+                <span class="bottom-toolbar__label">Review</span>
+              </button>
+              <button class="bottom-toolbar__more" aria-label="More options" @click="log('More')">
+                <span class="icon icon--small" v-html="icons.moreHorizontal"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const { createApp, ref } = Vue;
+
+    createApp({
+      setup() {
+        const isPgnExpanded = ref(true);
+        const pgnText = ref('');
+
+        // Chess pieces for starting position
+        const pieces = {
+          '1-1': '♜', '1-2': '♞', '1-3': '♝', '1-4': '♛', '1-5': '♚', '1-6': '♝', '1-7': '♞', '1-8': '♜',
+          '2-1': '♟', '2-2': '♟', '2-3': '♟', '2-4': '♟', '2-5': '♟', '2-6': '♟', '2-7': '♟', '2-8': '♟',
+          '7-1': '♙', '7-2': '♙', '7-3': '♙', '7-4': '♙', '7-5': '♙', '7-6': '♙', '7-7': '♙', '7-8': '♙',
+          '8-1': '♖', '8-2': '♘', '8-3': '♗', '8-4': '♕', '8-5': '♔', '8-6': '♗', '8-7': '♘', '8-8': '♖',
+        };
+
+        const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+        // SVG Icons - Real Chess.com icons from the codebase
+        const icons = {
+          // Chess.com logo pawn (green) - from color-icons/pawn-green.svg
+          chessPawn: `<svg viewBox="0 0 90 90" fill="none"><path d="M66.63 64.949c-15.057-11.535-13.383-21.543-13.578-25.66h9.182c1.078-2.001 1.623-3.858 1.623-6.17l-10.415-6.892a14.483 14.483 0 0 0 5.978-11.73 14.488 14.488 0 0 0-9.018-13.434C48.728.382 36.938 39.289 36.938 39.289c-.041.888-.052 2.064-.052 3.457 0 3.869 9.46 3.28 8.956 6.696-.76 5.107-.914 8.986-5.29 21.244-2.957 8.274-22.645 0-24.052 4.065-.976 2.827-1.5 5.994-1.5 9.41 0 .36.79 5.839 30 5.839s30-5.479 30-5.84c0-8.316-3.091-15.177-8.36-19.211h-.01z" fill="#5D9948"/><path d="M44.466 70.128c1.623-7.418 3.06-15.332 3.944-20.068 1.089-5.912-7.847-6.974-11.513-7.51-.164 5.045-1.572 13.247-13.537 22.409-3.224 2.466-5.628 6.005-7.014 10.276 3.225 1.579 7.538 2.528 14.183 2.528 4.262 0 12.15.516 13.937-7.614v-.02z" fill="#81B64C"/><path d="M50.74 39.29c1.418-3.694 1.233-6.17 1.233-6.17l-5.895-6.893c6.275-2.693 10.045-7.738 10.045-13.63 0-4.694-2.23-8.872-5.68-11.524A14.268 14.268 0 0 0 45 0c-7.97 0-14.42 6.49-14.42 14.486 0 4.828 2.362 9.1 5.977 11.73L26.143 33.11c0 2.311.544 4.168 1.623 6.17H50.74v.01z" fill="#81B64C"/><path d="M44.178 2.961c8.32 1.3-3.83 10.999-7.661 10.534-3.646-.433-.134-11.751 7.661-10.534z" fill="#B2E068"/></svg>`,
+          
+          // Play icon (colored) - from color-icons/play-white.svg
+          playColor: `<svg viewBox="0 0 90 90" fill="none"><path d="M45.742 69.212c-7.198-4.556-8.57-10.054-9-13.024h4.873s1.802-2.416 1.802-5.078v-1.054l-5.508-3.594c2.222-2.222 3.594-5.294 3.594-8.57 0-6.563-5.396-11.856-11.959-11.856s-11.959 5.293-11.959 11.856c0 3.276 1.372 6.348 3.594 8.57l-5.508 3.594v1.054c0 2.54 1.802 5.078 1.802 5.078h4.873c-.317 2.96-1.802 8.468-9 13.024-4.125 2.642-6.46 7.515-6.46 13.443 0 1.055.707 1.813 1.905 1.905 1.198.092 9.644.44 20.743.44 11.099 0 19.638-.317 20.856-.44 1.208-.123 1.904-.85 1.904-1.905 0-5.928-2.436-10.791-6.563-13.443h.01z" fill="#DAD8D6"/><path d="M37.53 67.44c3.768 3.533 9.358 4.7 11.693 5.049a13.25 13.25 0 0 0-3.481-3.277c-7.198-4.556-8.57-10.054-9-13.023h4.873s1.802-2.417 1.802-5.079v-1.054l-5.508-3.594c2.222-2.222 3.594-5.293 3.594-8.57 0-4.965-3.092-9.204-7.434-10.965 4.055 2.467 6.911 9.45 3.195 14.723-2.775 3.931-8.201 4.863-8.201 4.863h6.645c.071.051 3.276 5.14-1.086 7.986l-18.081.031c.46.993.932 1.659.942 1.68h8.897s6.092 6.5 11.15 11.251v-.02z" fill="#BEBDB9"/><path d="M36.837 47.641a6.534 6.534 0 0 0 8.217 1.698l13.108-7.05 22.99-9.028c8.453-3.93 8.79-27.061.924-28.601C69.466 2.217 54.65 1.134 41.546 1c-1.844-.019-3.683.21-5.419.836-7.855 2.829-20.614 9.63-24.734 14.743-2.655 3.282-6.334 13.053-7.342 17.642-.245 1.114.365 2.196 1.436 2.588 10.471 3.837 14.52-10.931 14.837-12.888a55.995 55.995 0 0 0 13.68-4.555l.602-.291a28.313 28.313 0 0 0 13.315.043l.27-.064 5.03 4.08a2.048 2.048 0 0 1 .065 3.126l-6.682 5.904-8.473 6.123a6.534 6.534 0 0 0-1.294 9.353z" fill="#D5A47D"/></svg>`,
+          
+          // Analysis magnifier (green for active state) - from color-icons/magnifier-analysis.svg
+          analysisGreen: `<svg viewBox="0 0 90 90" fill="none"><path d="M40 75c19.33 0 35-15.67 35-35S59.33 5 40 5 5 20.67 5 40s15.67 35 35 35z" fill="#AED0F0"/><path fill-rule="evenodd" clip-rule="evenodd" d="M65 27.5C65 45.45 50.448 60 32.5 60c-11.297 0-21.248-5.764-27.072-14.511C8.062 62.211 22.538 75 40 75c19.33 0 35-15.67 35-35 0-11.397-5.447-21.521-13.88-27.912A32.356 32.356 0 0 1 65 27.5z" fill="#D0E6FB"/><path fill-rule="evenodd" clip-rule="evenodd" d="M5 40c0 19.314 15.645 34.975 34.953 35H40V40h35C75 20.67 59.33 5 40 5v35H5z" fill="#486688"/><path fill-rule="evenodd" clip-rule="evenodd" d="M40 80c22.091 0 40-17.909 40-40S62.091 0 40 0 0 17.909 0 40s17.909 40 40 40zm0-10c16.569 0 30-13.431 30-30 0-16.569-13.431-30-30-30-16.569 0-30 13.431-30 30 0 16.569 13.431 30 30 30z" fill="#DAD8D6"/></svg>`,
+          
+          // Magnifier with checker (for Analysis header) - from glyphs/tool-magnifier-checker-1.svg
+          magnifierChecker: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.9999 18.3299C15.1499 18.3299 18.3299 15.1399 18.3299 10.9999C18.3299 6.84992 15.1399 3.66992 10.9999 3.66992C6.84992 3.66992 3.66992 6.85992 3.66992 10.9999C3.66992 15.1499 6.85992 18.3299 10.9999 18.3299ZM10.9999 21.3299C5.20992 21.3299 0.669922 16.7799 0.669922 10.9999C0.669922 5.20992 5.21992 0.669922 10.9999 0.669922C16.7899 0.669922 21.3299 5.21992 21.3299 10.9999C21.3299 16.7899 16.7799 21.3299 10.9999 21.3299ZM21.6699 23.5699C21.1399 23.5699 20.6399 23.3699 19.8699 22.4999L16.3699 18.8299L18.8399 16.3599L22.4399 19.7899C23.3699 20.5899 23.5699 21.1199 23.5699 21.6599C23.5699 22.6899 22.6999 23.5599 21.6699 23.5599V23.5699ZM5.99992 10.9999C5.99992 8.22992 8.26992 5.99992 10.9999 5.99992V10.9999H5.99992ZM10.9999 15.9999V10.9999H15.9999C15.9999 13.7299 13.7699 15.9999 10.9999 15.9999Z"/></svg>`,
+          
+          // Trophy - from glyphs/trophy-cup-blank.svg
+          trophy: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 22.0002H5C4.67 18.8002 10.4 20.7002 10.4 17.5302C10.4 12.7302 0 15.1302 0 7.26023C0 4.26023 1.73 1.99023 5.57 1.99023H18.44C22.27 1.99023 24.01 4.26023 24.01 7.26023C24.01 15.1302 13.61 12.7302 13.61 17.5302C13.61 20.7002 19.34 18.8302 19.01 22.0002H19ZM5 11.4702V4.04023C2.87 4.14023 2 5.34024 2 7.27024C2 9.60023 3.47 10.6702 5 11.4702ZM19 4.03023V11.4602C20.53 10.6602 22 9.59023 22 7.26023C22 5.33024 21.13 4.13023 19 4.03023Z"/></svg>`,
+          
+          // Clubs - from glyphs/game-banner-club.svg
+          clubs: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.8 21.63L3.33 23.2C2.36 23.5 1.96 23.2 1.96 22.17V4.00001H0.93C0.33 4.00001 0 3.67001 0 3.07001V2.94001C0 2.34001 0.33 2.01001 0.93 2.01001H1.96V1.94001C1.96 1.34001 2.29 1.01001 2.89 1.01001H2.99C3.59 1.01001 3.92 1.34001 3.92 1.94001V2.01001H20.02V1.94001C20.02 1.34001 20.35 1.01001 20.95 1.01001H21.08C21.68 1.01001 22.01 1.34001 22.01 1.94001V2.01001H23.04C23.64 2.01001 23.97 2.34001 23.97 2.94001V3.07001C23.97 3.67001 23.64 4.00001 23.04 4.00001H22.01V22.17C22.01 23.2 21.61 23.5 20.64 23.2L15.17 21.63C12.77 20.96 11.17 20.96 8.77 21.63H8.8ZM3.97 4.57001C3.97 5.60001 4.37 6.04001 5.4 6.17001C9.8 6.60001 14.2 6.60001 18.6 6.17001C19.63 6.04001 20.03 5.60001 20.03 4.57001V4.00001H3.96L3.97 4.57001ZM8.27 17.57C8.27 17.74 8.37 17.87 8.57 17.87C8.77 17.87 10.17 17.94 12.04 17.94C13.87 17.94 15.27 17.91 15.47 17.87C15.67 17.84 15.8 17.74 15.8 17.57C15.8 16.57 15.4 15.77 14.7 15.34C13.5 14.57 13.3 13.67 13.2 13.17H14.03C14.23 12.87 14.33 12.67 14.33 12.14L13.4 11.54C13.77 11.17 14 10.67 14 10.14C14 9.04001 13.1 8.17001 12.03 8.17001C10.93 8.17001 10.03 9.04001 10.03 10.14C10.03 10.67 10.26 11.17 10.63 11.54L9.73 12.14C9.73 12.67 9.83 12.87 10.03 13.17H10.83C10.76 13.67 10.53 14.57 9.33 15.34C8.63 15.77 8.26 16.57 8.26 17.57H8.27Z"/></svg>`,
+          
+          // More vertical - from glyphs/mark-ellipsis-vertical.svg
+          more: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 20C9.5 18.66 10.66 17.5 12 17.5C13.34 17.5 14.5 18.66 14.5 20C14.5 21.34 13.34 22.5 12 22.5C10.66 22.5 9.5 21.34 9.5 20ZM9.5 4C9.5 2.66 10.66 1.5 12 1.5C13.34 1.5 14.5 2.66 14.5 4C14.5 5.34 13.34 6.5 12 6.5C10.66 6.5 9.5 5.34 9.5 4ZM9.5 12C9.5 10.66 10.66 9.5 12 9.5C13.34 9.5 14.5 10.66 14.5 12C14.5 13.34 13.34 14.5 12 14.5C10.66 14.5 9.5 13.34 9.5 12Z"/></svg>`,
+          
+          moreHorizontal: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 20C9.5 18.66 10.66 17.5 12 17.5C13.34 17.5 14.5 18.66 14.5 20C14.5 21.34 13.34 22.5 12 22.5C10.66 22.5 9.5 21.34 9.5 20ZM9.5 4C9.5 2.66 10.66 1.5 12 1.5C13.34 1.5 14.5 2.66 14.5 4C14.5 5.34 13.34 6.5 12 6.5C10.66 6.5 9.5 5.34 9.5 4ZM9.5 12C9.5 10.66 10.66 9.5 12 9.5C13.34 9.5 14.5 10.66 14.5 12C14.5 13.34 13.34 14.5 12 14.5C10.66 14.5 9.5 13.34 9.5 12Z"/></svg>`,
+          
+          // Search - from glyphs/tool-magnifier-blank.svg
+          search: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.9999 18.3299C15.1499 18.3299 18.3299 15.1399 18.3299 10.9999C18.3299 6.84992 15.1399 3.66992 10.9999 3.66992C6.84992 3.66992 3.66992 6.85992 3.66992 10.9999C3.66992 15.1499 6.85992 18.3299 10.9999 18.3299ZM10.9999 21.3299C5.20992 21.3299 0.669922 16.7799 0.669922 10.9999C0.669922 5.20992 5.21992 0.669922 10.9999 0.669922C16.7899 0.669922 21.3299 5.21992 21.3299 10.9999C21.3299 16.7899 16.7799 21.3299 10.9999 21.3299ZM21.6699 23.5699C21.1399 23.5699 20.6399 23.3699 19.8699 22.4999L16.3699 18.8299L18.8399 16.3599L22.4399 19.7899C23.3699 20.5899 23.5699 21.1199 23.5699 21.6599C23.5699 22.6899 22.6999 23.5599 21.6699 23.5599V23.5699Z"/></svg>`,
+          
+          // Settings - from glyphs/utility-cogwheel.svg
+          settings: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.57 20.5298L8.4 21.7998C8.03 22.1998 7.73 22.2298 7.27 21.9698L5.74 21.0998C5.27 20.8298 5.17 20.5298 5.31 20.0298L5.84 18.3598C5.97 17.8598 5.94 17.4898 5.67 17.0298L4.5 14.9598C4.23 14.4898 3.93 14.2898 3.43 14.1598L1.7 13.7598C1.2 13.6298 1 13.3898 1 12.8598V11.0898C1 10.5898 1.2 10.3598 1.7 10.2198L3.43 9.81985C3.93 9.68985 4.23 9.48985 4.5 9.01985L5.67 6.94985C5.94 6.47985 5.97 6.11985 5.84 5.61985L5.31 3.94985C5.18 3.44985 5.28 3.14985 5.74 2.87985L7.27 2.00985C7.74 1.73985 8.04 1.77985 8.4 2.17985L9.57 3.44985C9.94 3.84985 10.27 3.97985 10.8 3.97985H13.23C13.73 3.97985 14.06 3.84985 14.43 3.44985L15.6 2.17985C15.97 1.77985 16.27 1.74985 16.73 2.00985L18.26 2.87985C18.73 3.14985 18.83 3.44985 18.69 3.94985L18.16 5.61985C18.03 6.11985 18.06 6.48985 18.33 6.94985L19.5 9.01985C19.77 9.48985 20.07 9.68985 20.57 9.81985L22.3 10.2198C22.8 10.3498 23 10.5898 23 11.0898V12.8598C23 13.3898 22.8 13.6298 22.3 13.7598L20.57 14.1598C20.07 14.2898 19.77 14.4898 19.5 14.9598L18.33 17.0298C18.06 17.4998 18.03 17.8598 18.16 18.3598L18.69 20.0298C18.82 20.5298 18.72 20.8298 18.26 21.0998L16.73 21.9698C16.26 22.2398 15.96 22.1998 15.6 21.7998L14.43 20.5298C14.06 20.1298 13.73 19.9998 13.23 19.9998H10.8C10.27 19.9998 9.93 20.1298 9.57 20.5298ZM12.03 15.4998C13.93 15.4998 15.53 13.9298 15.53 11.9698C15.53 10.0698 13.93 8.49985 12.03 8.49985C10.1 8.49985 8.53 10.0698 8.53 11.9698C8.53 13.9398 10.1 15.4998 12.03 15.4998Z"/></svg>`,
+          
+          // User - from glyphs/user.svg
+          user: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 20.0301C2 18.0301 2.63 17.1301 4.47 16.4001L5.97 15.8001C8.84 14.6701 9.2 14.4301 9.2 13.6701C9.2 11.3701 7.37 11.3701 7.37 7.40008C7.37 4.23008 8.84 1.83008 11.94 1.83008C15.17 1.83008 16.64 4.23008 16.64 7.40008C16.64 11.3701 14.71 11.3701 14.71 13.6701C14.71 14.4401 15.11 14.6401 17.94 15.7701L19.54 16.4001C21.37 17.1301 22.01 18.0301 22.01 20.0301V22.0001H2.01L2 20.0301Z"/></svg>`,
+          
+          // Bell - from glyphs/media-bell-fill.svg
+          bell: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.27001 21.9999H14.8C14.47 23.3999 13.1 23.9999 12.03 23.9999C10.96 23.9999 9.60001 23.3999 9.26001 21.9999H9.27001ZM21.07 19.9999H2.94001C2.34001 19.9999 2.01001 19.6699 2.01001 19.0699C2.04001 16.5699 2.24001 16.1399 4.34001 13.9699C4.77001 13.5399 5.01001 12.9699 5.01001 12.3699V8.86992C5.01001 4.43992 7.71001 1.66992 12.01 1.66992C16.31 1.66992 19.01 4.43992 19.01 8.86992V12.3699C19.01 12.9699 19.24 13.5399 19.68 13.9699C21.78 16.1399 21.98 16.5999 22.01 19.0699C22.01 19.6699 21.68 19.9999 21.08 19.9999H21.07Z"/></svg>`,
+          
+          // Message - from glyphs/message-bubble-fill-text.svg
+          message: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.83003 21.9L1.70003 23.6C0.530029 24.23 0.130029 23.17 0.430029 22.57L1.83003 19.84C2.30003 18.94 2.23003 18.24 1.60003 17.44C0.600029 15.87 0.0300293 14.04 0.0300293 12.01C0.0300293 6.01001 5.13003 1.51001 12 1.51001C18.87 1.51001 23.97 6.01001 23.97 12.01C23.97 18.01 18.87 22.51 12 22.51C10.37 22.51 8.83003 22.24 7.43003 21.78C6.46003 21.38 5.73003 21.45 4.83003 21.91V21.9ZM6.00003 7.90001V8.03001C6.00003 8.63001 6.33003 8.96001 6.93003 8.96001H17.06C17.66 8.96001 17.99 8.63001 17.99 8.03001V7.90001C17.99 7.30001 17.66 6.97001 17.06 6.97001H6.93003C6.33003 6.97001 6.00003 7.30001 6.00003 7.90001ZM6.00003 15.9V16.03C6.00003 16.63 6.33003 16.96 6.93003 16.96H13.06C13.66 16.96 13.99 16.63 13.99 16.03V15.9C13.99 15.3 13.66 14.97 13.06 14.97H6.93003C6.33003 14.97 6.00003 15.3 6.00003 15.9ZM6.00003 11.9V12.03C6.00003 12.63 6.33003 12.96 6.93003 12.96H17.06C17.66 12.96 17.99 12.63 17.99 12.03V11.9C17.99 11.3 17.66 10.97 17.06 10.97H6.93003C6.33003 10.97 6.00003 11.3 6.00003 11.9Z"/></svg>`,
+          
+          // Friends - from glyphs/users.svg
+          friends: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 18V16.13C8 14.3 8.63 13.43 10.4 12.9L11.78 12.42C11.38 13.94 10.57 14.16 10.57 15.03C10.57 15.63 10.74 15.93 11.3 16.1L13.6 16.9C14.47 17.16 15.06 17.5 15.44 18H8ZM12.07 5.24C12.35 3.14 13.47 2 15.43 2C17.9 2 19 3.57 19 6.4C19 10 17.57 9.8 17.57 11.03C17.57 11.63 17.77 11.93 18.3 12.1L20.63 12.9C22.36 13.43 23 14.3 23 16.13V18H17.61C17.04 16.56 15.86 15.49 14.22 15L13.15 14.63C13.55 13.85 14.01 12.36 14.01 10.4C14.01 8.01 13.29 6.29 12.08 5.24H12.07ZM1 22V20.13C1 18.3 1.63 17.43 3.4 16.9L5.6 16.13C6.13 15.93 6.37 15.66 6.37 15.03C6.37 13.86 5 13.86 5 10.4C5 7.57 6.1 6 8.43 6C10.9 6 12 7.57 12 10.4C12 13.87 10.57 13.87 10.57 15.03C10.57 15.63 10.74 15.93 11.3 16.1L13.6 16.9C15.37 17.43 16 18.3 16 20.13V22H1Z"/></svg>`,
+          
+          // Chevron Down - from glyphs/arrow-chevron-bottom.svg
+          chevronDown: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.1299 7.07L21.1999 7.14C22.3299 8.27 22.3299 8.74 21.1999 9.87L14.8299 16.27C13.0599 18 10.9299 18 9.15988 16.27L2.78988 9.87C1.65988 8.74 1.65988 8.27 2.78988 7.14L2.85988 7.07C3.98988 5.94 4.45988 5.94 5.58988 7.07L11.9899 13.44L18.3899 7.07C19.5199 5.94 19.9899 5.94 21.1199 7.07H21.1299Z"/></svg>`,
+          
+          // Chevron Right - from glyphs/arrow-chevron-right.svg
+          chevronRight: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.73007 2.87L7.80007 2.8C8.93007 1.67 9.40007 1.67 10.5301 2.8L16.9301 9.17C18.6601 10.94 18.6601 13.07 16.9301 14.84L10.5301 21.21C9.40007 22.34 8.93007 22.34 7.80007 21.21L7.73007 21.14C6.60007 20.01 6.60007 19.54 7.73007 18.41L14.1001 12.01L7.73007 5.61C6.60007 4.48 6.60007 4.01 7.73007 2.88V2.87Z"/></svg>`,
+          
+          // Hand Pawn - from glyphs/hand-pawn.svg
+          handPawn: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.97 19.13C11.8 19.7 12.3 20.73 12.3 22H2.33C2.33 20.73 2.83 19.7 3.7 19.13C6.03 17.7 6.1 16.13 6.1 15.6V15H4.7C4.53 14.7 4.47 14.33 4.47 14L6.1 12.97C5.27 12.57 4.9 11.7 4.9 10.9C4.9 9.57003 6 8.50003 7.33 8.50003C7.99 8.50003 8.6 8.78003 9.04 9.22003C7.01 11.11 7.96 13.85 10.14 14.36C10.11 14.58 10.05 14.8 9.93 14.99H8.53L8.56 15.59C8.59 16.12 8.63 17.69 10.96 19.12L10.97 19.13ZM20.6 10.37L11.6 12.77C9.9 13.24 8.7 11.3 10.3 10.34L13.3 8.51003C14.2 7.94003 14.23 7.48003 13.47 6.78003L14.27 7.48003C12.8 6.15003 11.67 5.81003 9.7 6.28003L6.03 7.11003L4.06 9.21003C3.66 9.68003 3.13 9.78003 2.59 9.51003L2.42 9.44003C1.89 9.17003 1.79 8.77003 2.12 8.27003L3.59 6.10003C4.16 5.23003 4.76 4.73003 5.69 4.30003L9.16 2.77003C10.99 1.94003 12.26 1.77003 14.23 2.10003L20.6 3.10003C21.6 3.27003 22 3.73003 22 4.77003V8.57003C22 9.60003 21.6 10.1 20.6 10.37Z"/></svg>`,
+          
+          // Plus - from glyphs/circle-fill-plus.svg
+          markPlus: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22.5C6.2 22.5 1.5 17.8 1.5 12C1.5 6.2 6.2 1.5 12 1.5C17.8 1.5 22.5 6.2 22.5 12C22.5 17.8 17.8 22.5 12 22.5ZM10.5 17.53C10.5 18.6 10.9 19 11.93 19H12.03C13.1 19 13.5 18.6 13.5 17.57V13.5H17.57C18.6 13.5 19 13.1 19 12.03V11.93C19 10.9 18.6 10.5 17.53 10.5H13.5V6.47C13.5 5.4 13.1 5 12.07 5H11.97C10.9 5 10.5 5.4 10.5 6.43V10.5H6.43C5.4 10.5 5 10.9 5 11.97V12.07C5 13.1 5.4 13.5 6.47 13.5H10.5V17.53Z"/></svg>`,
+          
+          // Board Stack - from glyphs/board-simple-stack.svg
+          boardStack: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.33 16H18V9H20V4H15V6H7.99999V4.67C7.99999 2.67 8.66999 2 10.67 2H19.34C21.34 2 22.01 2.67 22.01 4.67V13.34C22.01 15.34 21.34 16.01 19.34 16.01L19.33 16ZM13.33 22H4.65999C2.65999 22 1.98999 21.33 1.98999 19.33V10.66C1.98999 8.66 2.65999 7.99 4.65999 7.99H13.33C15.33 7.99 16 8.66 16 10.66V19.33C16 21.33 15.33 22 13.33 22ZM3.99999 20H8.99999V15H14V10H8.99999V15H3.99999V20Z"/></svg>`,
+          
+          // Folder - from glyphs/document-folder.svg
+          folder: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.67 22H5.34001C2.84001 22 2.01001 21.17 2.01001 18.67V3.34001C2.01001 2.51001 2.51001 2.01001 3.34001 2.01001H9.44001C10.04 2.01001 10.51 2.31001 10.71 2.88001L11.24 4.15001C11.44 4.72001 11.91 5.02001 12.51 5.02001H20.68C21.51 5.02001 22.01 5.52001 22.01 6.35001V18.68C22.01 21.18 21.18 22.01 18.68 22.01L18.67 22Z"/></svg>`,
+          
+          // Board Simple - from glyphs/board-simple.svg
+          boardSimple: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.33 22H4.65999C2.65999 22 1.98999 21.33 1.98999 19.33V4.65999C1.98999 2.65999 2.65999 1.98999 4.65999 1.98999H19.33C21.33 1.98999 22 2.65999 22 4.65999V19.33C22 21.33 21.33 22 19.33 22ZM3.99999 20H12V12H20V3.99999H12V12H3.99999V20Z"/></svg>`,
+          
+          // Board - from glyphs/board.svg
+          board: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.33 22H4.65999C2.65999 22 1.98999 21.33 1.98999 19.33V4.65999C1.98999 2.65999 2.65999 1.98999 4.65999 1.98999H19.33C21.33 1.98999 22 2.65999 22 4.65999V19.33C22 21.33 21.33 22 19.33 22ZM3.99999 20H7.99999V16H3.99999V20ZM12 20H16V16H12V20ZM7.99999 16H12V12H7.99999V16ZM3.99999 12H7.99999V7.99999H3.99999V12ZM16 16H20V12H16V16ZM12 12H16V7.99999H12V12ZM7.99999 7.99999H12V3.99999H7.99999V7.99999ZM16 7.99999H20V3.99999H16V7.99999Z"/></svg>`,
+          
+          // Cloud Upload - placeholder (keep simple)
+          cloudUpload: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>`,
+          
+          // History - from glyphs/time-clock-hollow-rewind.svg
+          history: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.0001 22.47C9.17007 22.47 6.27007 20.67 4.13007 17.77C3.80007 17.27 3.86007 16.8 4.36007 16.47L4.49007 16.4C4.99007 16.07 5.46007 16.13 5.79007 16.63C7.52007 18.96 9.92007 20.46 13.0201 20.46C17.6901 20.46 21.4901 16.66 21.4901 11.99C21.4901 7.31998 17.6901 3.51998 13.0201 3.51998C10.8501 3.51998 8.65007 4.31998 7.02007 5.98998L4.72007 8.31998L3.25007 6.84998L5.55007 4.54998C7.58007 2.51998 10.2801 1.47998 12.9801 1.47998C18.6801 1.47998 23.4801 6.04998 23.4801 11.98C23.4801 17.58 19.0501 22.45 12.9801 22.45L13.0001 22.47ZM7.03007 11.57L1.46007 11.9C0.430071 11.97 0.0600709 11.6 0.130071 10.57L0.460071 4.99998C0.530071 4.06998 0.960071 3.92998 1.59007 4.56998L7.46007 10.44C8.09007 11.07 7.96007 11.51 7.03007 11.57ZM18.0301 13.67L14.0001 11.4V6.06998C14.0001 5.46998 13.6001 5.06998 13.0001 5.06998C12.4001 5.06998 12.0001 5.46998 12.0001 6.06998V12.6L16.9701 15.3C18.2401 16 19.1401 14.27 18.0401 13.67H18.0301Z"/></svg>`,
+          
+          // Skip Start - from glyphs/arrow-chevron-start.svg
+          skipStart: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.07001 22H5.94001C4.34001 22 4.01001 21.67 4.01001 20.07V3.94C4.01001 2.34 4.34001 2.01 5.94001 2.01H6.07001C7.67001 2.01 8.00001 2.34 8.00001 3.94V20.07C8.00001 21.67 7.67001 22 6.07001 22ZM19.93 21.13L19.86 21.2C18.73 22.33 18.26 22.33 17.13 21.2L10.73 14.83C9.00001 13.06 9.00001 10.93 10.73 9.16L17.13 2.79C18.26 1.66 18.73 1.66 19.86 2.79L19.93 2.86C21.06 3.99 21.06 4.46 19.93 5.59L13.56 11.99L19.93 18.39C21.06 19.52 21.06 19.99 19.93 21.12V21.13Z"/></svg>`,
+          
+          // Skip Back - from glyphs/arrow-chevron-left.svg
+          skipBack: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.27 21.13L16.2 21.2C15.07 22.33 14.6 22.33 13.47 21.2L7.06996 14.83C5.33996 13.06 5.33996 10.93 7.06996 9.16L13.47 2.79C14.6 1.66 15.07 1.66 16.2 2.79L16.27 2.86C17.4 3.99 17.4 4.46 16.27 5.59L9.89996 11.99L16.27 18.39C17.4 19.52 17.4 19.99 16.27 21.12V21.13Z"/></svg>`,
+          
+          // Skip Forward - from glyphs/arrow-chevron-right.svg
+          skipForward: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.73007 2.87L7.80007 2.8C8.93007 1.67 9.40007 1.67 10.5301 2.8L16.9301 9.17C18.6601 10.94 18.6601 13.07 16.9301 14.84L10.5301 21.21C9.40007 22.34 8.93007 22.34 7.80007 21.21L7.73007 21.14C6.60007 20.01 6.60007 19.54 7.73007 18.41L14.1001 12.01L7.73007 5.61C6.60007 4.48 6.60007 4.01 7.73007 2.88V2.87Z"/></svg>`,
+          
+          // Skip End - from glyphs/arrow-chevron-end.svg
+          skipEnd: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.9299 2H18.0599C19.6599 2 19.9899 2.33 19.9899 3.93V20.06C19.9899 21.66 19.6599 21.99 18.0599 21.99H17.9299C16.3299 21.99 15.9999 21.66 15.9999 20.06V3.93C15.9999 2.33 16.3299 2 17.9299 2ZM4.06991 2.87L4.13991 2.8C5.26991 1.67 5.73991 1.67 6.86991 2.8L13.2699 9.17C14.9999 10.94 14.9999 13.07 13.2699 14.84L6.86991 21.21C5.73991 22.34 5.26991 22.34 4.13991 21.21L4.06991 21.14C2.93991 20.01 2.93991 19.54 4.06991 18.41L10.4399 12.01L4.06991 5.61C2.93991 4.48 2.93991 4.01 4.06991 2.88V2.87Z"/></svg>`,
+          
+          // Plus Circle - from glyphs/circle-fill-plus.svg
+          plusCircle: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22.5C6.2 22.5 1.5 17.8 1.5 12C1.5 6.2 6.2 1.5 12 1.5C17.8 1.5 22.5 6.2 22.5 12C22.5 17.8 17.8 22.5 12 22.5ZM10.5 17.53C10.5 18.6 10.9 19 11.93 19H12.03C13.1 19 13.5 18.6 13.5 17.57V13.5H17.57C18.6 13.5 19 13.1 19 12.03V11.93C19 10.9 18.6 10.5 17.53 10.5H13.5V6.47C13.5 5.4 13.1 5 12.07 5H11.97C10.9 5 10.5 5.4 10.5 6.43V10.5H6.43C5.4 10.5 5 10.9 5 11.97V12.07C5 13.1 5.4 13.5 6.47 13.5H10.5V17.53Z"/></svg>`,
+          
+          // Save - placeholder
+          save: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>`,
+          
+          // Star - from glyphs/element-star-fill.svg
+          star: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.30001 21.0301C5.27001 22.4601 4.37001 21.83 4.93001 19.43L6.33001 13.7L2.26001 10.63C0.290008 9.16005 0.590008 8.13005 3.06001 7.96005L8.49001 7.63005L10.52 2.40005C11.42 0.100049 12.55 0.100049 13.42 2.40005L15.45 7.63005L20.95 7.96005C23.42 8.13005 23.72 9.13005 21.75 10.63L17.62 13.7L19.05 19.47C19.65 21.84 18.75 22.47 16.72 21.07L11.99 17.7701L7.30001 21.0301Z"/></svg>`,
+          
+          // Home - from glyphs/local-home-blank.svg
+          home: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.57 22.0001H3.44001C2.41001 22.0001 2.01001 21.6001 2.01001 20.5701V10.4401C2.01001 9.41008 2.31001 8.74008 3.08001 8.07008L10.95 1.27008C11.72 0.600078 12.32 0.600078 13.08 1.27008L20.95 8.07008C21.72 8.74008 22.02 9.40008 22.02 10.4401V20.5701C22.02 21.6001 21.62 22.0001 20.59 22.0001H20.57Z"/></svg>`,
+          
+          // Puzzle - from glyphs/game-type-puzzle.svg
+          puzzle: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.03 21.8999L2.12999 13.9999C0.699991 12.5699 0.699991 11.6299 2.09999 10.1699L4.12999 8.06994C4.52999 7.66994 4.95999 7.43994 5.49999 7.96994C6.12999 8.66994 6.12999 9.99994 6.96999 10.8399C8.03999 11.8399 9.76999 11.8399 10.77 10.7099C11.77 9.67994 11.77 8.07994 10.77 7.10994C9.89999 6.20994 8.43999 6.37994 7.79999 5.80994C7.19999 5.20994 7.46999 4.77994 7.86999 4.33994L9.99999 2.20994C11.43 0.779944 12.37 0.779944 13.8 2.17994L16 4.34994C16.43 4.77994 16.8 4.87994 17.23 4.51994C17.83 3.94994 17.66 2.74994 18.63 1.74994C19.7 0.819944 21.2 0.879944 22.2 1.84994C23.17 2.81994 23.2 4.34994 22.27 5.41994C21.3 6.34994 20.04 6.18994 19.5 6.78994C19.13 7.18994 19.2 7.58994 19.63 7.98994L21.83 10.2199C23.23 11.6499 23.23 12.5899 21.8 13.9899L13.83 21.9599C12.4 23.3599 11.46 23.3599 10.03 21.9299V21.8999Z"/></svg>`,
+          
+          // News - from glyphs/document-news-fill.svg
+          news: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.63 22H2.65999C0.65999 22 -0.0100098 21.33 -0.0100098 19.33V4.65999C-0.0100098 2.65999 0.65999 1.98999 2.65999 1.98999H15.33C17.33 1.98999 18 2.65999 18 4.65999V18.53C18 19.23 18.33 19.56 19.03 19.56C19.73 19.56 20.06 19.23 20.06 18.53L19.96 5.99999L21.66 6.16999C23.66 6.33999 24.23 7.06999 23.93 9.03999L22.53 18.64C22.06 21.71 20.46 22.01 18.63 22.01V22ZM2.99999 18H6.99999V9.99999H2.99999V18ZM8.99999 16H15V14H8.99999V16ZM8.99999 12H15V9.99999H8.99999V12ZM2.99999 7.99999H15V4.99999H2.99999V7.99999Z"/></svg>`,
+          
+          // Book - from glyphs/document-book-open.svg
+          bookOpen: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 8.43V21.56C11 21.79 10.77 21.89 10.6 21.69C8.87 19.42 7.1 18.99 4.63 18.99H1.43C0.4 18.99 0 18.59 0 17.56V5.43C0 4.4 0.4 4 1.43 4H5.06C8.06 4 9.39 4.63 10.26 5.77C10.79 6.67 10.99 7.4 10.99 8.44L11 8.43ZM13 21.57V8.44C13 7.41 13.2 6.67 13.73 5.77C14.6 4.64 15.93 4 18.93 4H22.56C23.59 4 23.99 4.4 23.99 5.43V17.56C23.99 18.59 23.59 18.99 22.56 18.99H19.36C16.89 18.99 15.13 19.42 13.39 21.69C13.22 21.89 12.99 21.79 12.99 21.56L13 21.57Z"/></svg>`,
+          
+          // Flip Board - from glyphs/board-simple-flip-side.svg
+          flipBoard: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.9701 12H20.0701C20.6701 12 21.0001 12.33 21.0001 12.93V14.93C21.0001 18.66 18.6701 21 14.9701 21H3.10012L3.07012 19H14.9701C17.4701 19 19.0401 17.43 19.0401 14.93V12.93C19.0401 12.33 19.3701 12 19.9701 12ZM19.9001 0.26999L23.4701 3.26999C24.1001 3.79999 24.1001 4.19999 23.4701 4.73999L19.9001 7.76999C19.3301 8.23999 19.0001 8.09999 19.0001 7.36999V0.69999C19.0001 -0.0300104 19.3301 -0.20001 19.9001 0.26999ZM9.03012 4.99999C6.53012 4.99999 4.96012 6.56999 4.96012 9.06999V11.07C4.96012 11.67 4.63012 12 4.03012 12H3.93012C3.33012 12 3.00012 11.67 3.00012 11.07V9.06999C3.00012 5.33999 5.33012 2.99999 9.03012 2.99999H20.9001L20.9301 4.99999H9.03012ZM9.13012 6.99999H14.8601C16.4601 6.99999 16.9901 7.52999 16.9901 9.12999V14.86C16.9901 16.46 16.4601 16.99 14.8601 16.99H9.13012C7.53012 16.99 7.00012 16.46 7.00012 14.86V9.12999C7.00012 7.52999 7.53012 6.99999 9.13012 6.99999ZM15.0001 12V8.99999H12.0001V12H9.00012V15H12.0001V12H15.0001ZM0.530117 19.27L4.10012 16.24C4.67012 15.77 5.00012 15.91 5.00012 16.64V23.31C5.00012 24.04 4.67012 24.21 4.10012 23.74L0.530117 20.74C-0.0998828 20.21 -0.0998828 19.81 0.530117 19.27Z"/></svg>`,
+        };
+
+        function getPiece(row, col) {
+          return pieces[`${row}-${col}`];
+        }
+
+        function getFile(col) {
+          return files[col - 1];
+        }
+
+        function togglePgn() {
+          isPgnExpanded.value = !isPgnExpanded.value;
+        }
+
+        function submitPgn() {
+          console.log('PGN submitted:', pgnText.value);
+          alert('PGN submitted! Check console for details.');
+        }
+
+        function log(action) {
+          console.log(action + ' clicked');
+        }
+
+        return {
+          isPgnExpanded,
+          pgnText,
+          icons,
+          getPiece,
+          getFile,
+          togglePgn,
+          submitPgn,
+          log,
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
